@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDR | Secret Data Repository</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Tahoma,Arial,sans-serif;
+background:#090812;
+color:#eee;
+}
+header{
+padding:22px;
+text-align:center;
+background:#151023;
+border-bottom:1px solid #39245c;
+}
+header h1{
+color:#bd8cff;
+letter-spacing:5px;
+margin:0;
+}
+header p{color:#999;font-size:12px}
+.container{
+max-width:850px;
+margin:25px auto;
+padding:15px;
+}
+.card{
+background:#151321;
+border:1px solid #302444;
+border-radius:14px;
+padding:20px;
+margin-bottom:18px;
+}
+input,textarea,button{
+width:100%;
+padding:13px;
+border-radius:9px;
+border:1px solid #403252;
+background:#0d0b16;
+color:white;
+font-family:inherit;
+margin-top:10px;
+}
+textarea{min-height:130px;resize:vertical}
+button{
+background:#713ac2;
+border:none;
+cursor:pointer;
+font-weight:bold;
+}
+button:hover{background:#8950d6}
+button.danger{background:#a52c43}
+button.secondary{background:#393044}
+.hidden{display:none}
+.record{
+background:#100e19;
+border:1px solid #332744;
+padding:17px;
+border-radius:12px;
+margin-top:13px;
+}
+.record h3{color:#c99aff;margin-top:0}
+.record small{color:#888}
+.actions{
+display:flex;
+gap:8px;
+margin-top:12px;
+}
+.actions button{flex:1}
+#search{margin-bottom:15px}
+.number{color:#9e7acb}
+footer{
+text-align:center;
+padding:25px;
+color:#666;
+font-size:11px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>SDR</h1>
+<p>SECRET DATA REPOSITORY</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="loginBox">
+<h2>ورود به آرشیو</h2>
+<input type="password" id="loginCode" placeholder="کد ورود">
+<button onclick="login()">ورود</button>
+<p id="loginError" style="color:#ff657c"></p>
+</div>
+
+<div id="main" class="hidden">
+
+<div class="card">
+<h2>آرشیو اطلاعات</h2>
+<input id="search" placeholder="جستجو در عنوان‌ها..." oninput="renderRecords()">
+<button onclick="showEditor()">+ ساخت اطلاعات جدید</button>
+</div>
+
+<div class="card hidden" id="editor">
+<h2 id="editorTitle">ساخت اطلاعات جدید</h2>
+<input id="recordTitle" placeholder="عنوان اطلاعات">
+<textarea id="recordContent" placeholder="متن اطلاعات..."></textarea>
+<button onclick="saveRecord()">ذخیره اطلاعات</button>
+<button class="secondary" onclick="hideEditor()">لغو</button>
+</div>
+
+<div id="records"></div>
+
+</div>
+</div>
+
+<footer>
+SDR — SECRET DATA REPOSITORY
+</footer>
+
+<script>
+const SUPABASE_URL = "https://bdrhyraumpudklzcxuqs.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_7hKC3fcIrah-MGNev7L8Eg_evTyiUiX";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const ACCESS_CODE = "SDR124";
+
+let allRecords = [];
+let editingId = null;
+
+function login(){
+const code = document.getElementById("loginCode").value;
+
+if(code === ACCESS_CODE){
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("main").classList.remove("hidden");
+loadRecords();
+}else{
+document.getElementById("loginError").textContent = "کد ورود اشتباه است";
+}
+}
+
+async function loadRecords(){
+const {data,error} = await db
+.from("records")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error){
+alert("خطا در دریافت اطلاعات: "+error.message);
+return;
+}
+
+allRecords = data || [];
+renderRecords();
+}
+
+function renderRecords(){
+const query = document.getElementById("search").value.trim().toLowerCase();
+
+const filtered = allRecords.filter(record =>
+(record.title || "").toLowerCase().includes(query)
+);
+
+const container = document.getElementById("records");
+container.innerHTML = "";
+
+if(filtered.length === 0){
+container.innerHTML = '<div class="card">هیچ اطلاعاتی پیدا نشد.</div>';
+return;
+}
+
+filtered.forEach((record,index)=>{
+const div = document.createElement("div");
+div.className = "record";
+
+const title = document.createElement("h3");
+title.textContent = record.title;
+
+const number = document.createElement("small");
+number.className = "number";
+number.textContent = "#" + (index+1);
+
+const content = document.createElement("p");
+content.style.whiteSpace = "pre-wrap";
+content.textContent = record.content;
+
+const date = document.createElement("small");
+date.textContent = new Date(record.created_at).toLocaleString("fa-IR");
+
+const actions = document.createElement("div");
+actions.className = "actions";
+
+const edit = document.createElement("button");
+edit.className = "secondary";
+edit.textContent = "ویرایش";
+edit.onclick = ()=>editRecord(record);
+
+const remove = document.createElement("button");
+remove.className = "danger";
+remove.textContent = "حذف";
+remove.onclick = ()=>deleteRecord(record.id);
+
+actions.append(edit,remove);
+div.append(number,title,content,date,actions);
+container.appendChild(div);
+});
+}
+
+function showEditor(){
+editingId = null;
+document.getElementById("editorTitle").textContent = "ساخت اطلاعات جدید";
+document.getElementById("recordTitle").value = "";
+document.getElementById("recordContent").value = "";
+document.getElementById("editor").classList.remove("hidden");
+}
+
+function hideEditor(){
+document.getElementById("editor").classList.add("hidden");
+}
+
+function editRecord(record){
+editingId = record.id;
+document.getElementById("editorTitle").textContent = "ویرایش اطلاعات";
+document.getElementById("recordTitle").value = record.title;
+document.getElementById("recordContent").value = record.content;
+document.getElementById("editor").classList.remove("hidden");
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function saveRecord(){
+const title = document.getElementById("recordTitle").value.trim();
+const content = document.getElementById("recordContent").value.trim();
+
+if(!title || !content){
+alert("عنوان و متن را وارد کن.");
+return;
+}
+
+let result;
+
+if(editingId){
+result = await db
+.from("records")
+.update({title,content})
+.eq("id",editingId);
+}else{
+result = await db
+.from("records")
+.insert([{title,content}]);
+}
+
+if(result.error){
+alert("خطا: "+result.error.message);
+return;
+}
+
+hideEditor();
+await loadRecords();
+}
+
+async function deleteRecord(id){
+if(!confirm("آیا از حذف این اطلاعات مطمئنی؟")) return;
+
+const {error} = await db
+.from("records")
+.delete()
+.eq("id",id);
+
+if(error){
+alert("خطا در حذف: "+error.message);
+return;
+}
+
+await loadRecords();
+}
+</script>
+
+</body>
+  </html>
