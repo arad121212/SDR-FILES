@@ -1,291 +1,283 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SDR | Secret Data Repository</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>SDR | FILE ARCHIVE</title>
 <style>
 *{box-sizing:border-box}
 body{
-margin:0;
-font-family:Tahoma,Arial,sans-serif;
-background:#090812;
-color:#eee;
+ margin:0;
+ background:#090810;
+ color:#eee;
+ font-family:Tahoma,Arial,sans-serif;
+ min-height:100vh;
 }
 header{
-padding:22px;
-text-align:center;
-background:#151023;
-border-bottom:1px solid #39245c;
+ padding:28px 18px;
+ text-align:center;
+ background:linear-gradient(135deg,#170d29,#090810);
+ border-bottom:1px solid #392052;
 }
-header h1{
-color:#bd8cff;
-letter-spacing:5px;
-margin:0;
+.logo{
+ font-size:35px;
+ font-weight:bold;
+ letter-spacing:5px;
+ color:#bd83ff;
+ text-shadow:0 0 20px #8135c9;
 }
-header p{color:#999;font-size:12px}
-.container{
-max-width:850px;
-margin:25px auto;
-padding:15px;
+.subtitle{color:#82798e;font-size:12px;margin-top:9px}
+.container{max-width:850px;margin:25px auto;padding:0 15px}
+.panel{
+ background:#12101b;
+ border:1px solid #292039;
+ border-radius:13px;
+ padding:20px;
+ margin-bottom:18px;
 }
-.card{
-background:#151321;
-border:1px solid #302444;
-border-radius:14px;
-padding:20px;
-margin-bottom:18px;
+h2{font-size:16px;color:#c69aff;margin-top:0}
+input[type=file],input[type=text]{
+ width:100%;
+ padding:13px;
+ background:#0b0a12;
+ border:1px solid #38264d;
+ border-radius:8px;
+ color:white;
+ margin:10px 0;
 }
-input,textarea,button{
-width:100%;
-padding:13px;
-border-radius:9px;
-border:1px solid #403252;
-background:#0d0b16;
-color:white;
-font-family:inherit;
-margin-top:10px;
-}
-textarea{min-height:130px;resize:vertical}
 button{
-background:#713ac2;
-border:none;
-cursor:pointer;
-font-weight:bold;
+ background:#7136a5;
+ color:white;
+ border:0;
+ padding:12px 19px;
+ border-radius:8px;
+ cursor:pointer;
+ font-weight:bold;
 }
-button:hover{background:#8950d6}
-button.danger{background:#a52c43}
-button.secondary{background:#393044}
-.hidden{display:none}
-.record{
-background:#100e19;
-border:1px solid #332744;
-padding:17px;
-border-radius:12px;
-margin-top:13px;
+button:hover{background:#914bd0}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#292237}
+.danger{background:#792b43}
+.file{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ padding:14px;
+ margin-top:10px;
+ background:#0c0b13;
+ border:1px solid #282039;
+ border-radius:9px;
+ flex-wrap:wrap;
 }
-.record h3{color:#c99aff;margin-top:0}
-.record small{color:#888}
-.actions{
-display:flex;
-gap:8px;
-margin-top:12px;
+.file-name{font-size:13px;overflow-wrap:anywhere}
+.file-actions{display:flex;gap:7px}
+.file-actions button{padding:8px 11px;font-size:11px}
+.status{
+ color:#b991e6;
+ font-size:12px;
+ margin-top:13px;
+ min-height:18px;
 }
-.actions button{flex:1}
-#search{margin-bottom:15px}
-.number{color:#9e7acb}
-footer{
-text-align:center;
-padding:25px;
-color:#666;
-font-size:11px;
-}
+.empty{text-align:center;color:#716b7b;padding:25px}
+.search{margin-bottom:10px}
+footer{text-align:center;color:#625b6c;font-size:11px;padding:25px}
 </style>
 </head>
 <body>
 
 <header>
-<h1>SDR</h1>
-<p>SECRET DATA REPOSITORY</p>
+ <div class="logo">SDR</div>
+ <div class="subtitle">SECURE DIGITAL RECORDS · FILE ARCHIVE</div>
 </header>
 
 <div class="container">
 
-<div class="card" id="loginBox">
-<h2>ورود به آرشیو</h2>
-<input type="password" id="loginCode" placeholder="کد ورود">
-<button onclick="login()">ورود</button>
-<p id="loginError" style="color:#ff657c"></p>
-</div>
+ <section class="panel">
+  <h2>UPLOAD FILE</h2>
+  <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain">
+  <button id="uploadBtn" onclick="uploadFile()">آپلود فایل</button>
+  <div class="status" id="uploadStatus"></div>
+ </section>
 
-<div id="main" class="hidden">
+ <section class="panel">
+  <h2>ARCHIVE FILES</h2>
+  <input class="search" type="text" id="search"
+   placeholder="جست‌وجوی فایل..."
+   oninput="renderFiles()">
 
-<div class="card">
-<h2>آرشیو اطلاعات</h2>
-<input id="search" placeholder="جستجو در عنوان‌ها..." oninput="renderRecords()">
-<button onclick="showEditor()">+ ساخت اطلاعات جدید</button>
-</div>
-
-<div class="card hidden" id="editor">
-<h2 id="editorTitle">ساخت اطلاعات جدید</h2>
-<input id="recordTitle" placeholder="عنوان اطلاعات">
-<textarea id="recordContent" placeholder="متن اطلاعات..."></textarea>
-<button onclick="saveRecord()">ذخیره اطلاعات</button>
-<button class="secondary" onclick="hideEditor()">لغو</button>
-</div>
-
-<div id="records"></div>
+  <button class="secondary" onclick="loadFiles()">بروزرسانی فهرست</button>
+  <div id="fileList"><div class="empty">در حال دریافت فایل‌ها...</div></div>
+  <div class="status" id="listStatus"></div>
+ </section>
 
 </div>
-</div>
 
-<footer>
-SDR — SECRET DATA REPOSITORY
-</footer>
+<footer>SDR ARCHIVE · ARAD-01</footer>
 
 <script>
-const SUPABASE_URL = "https://bdrhyraumpudklzcxuqs.supabase.co";
+const API_URL = "https://script.google.com/macros/s/AKfycbw3dSHRkuAv5VxWTIk4cz3rEZJAL6-GZKrLZmd8q80PsFDJ0UXv0tnRit8Xt_sx_kxLGQ/exec";
 
-const SUPABASE_KEY = "sb_publishable_7hKC3fcIrah-MGNev7L8Eg_evTyiUiX";
+let files = [];
 
-const db = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
-
-const ACCESS_CODE = "SDR124";
-
-let allRecords = [];
-let editingId = null;
-
-function login(){
-const code = document.getElementById("loginCode").value;
-
-if(code === ACCESS_CODE){
-document.getElementById("loginBox").classList.add("hidden");
-document.getElementById("main").classList.remove("hidden");
-loadRecords();
-}else{
-document.getElementById("loginError").textContent = "کد ورود اشتباه است";
-}
+async function api(data){
+ const response = await fetch(API_URL,{
+  method:"POST",
+  headers:{
+   "Content-Type":"text/plain;charset=utf-8"
+  },
+  body:JSON.stringify(data)
+ });
+ return await response.json();
 }
 
-async function loadRecords(){
-const {data,error} = await db
-.from("records")
-.select("*")
-.order("created_at",{ascending:false});
+async function loadFiles(){
+ const list=document.getElementById("fileList");
+ const status=document.getElementById("listStatus");
 
-if(error){
-alert("خطا در دریافت اطلاعات: "+error.message);
-return;
+ list.innerHTML='<div class="empty">در حال بارگذاری...</div>';
+ status.textContent="";
+
+ try{
+  const result=await api({action:"list"});
+
+  if(!result.success) throw new Error(result.error||"خطا در دریافت فایل‌ها");
+
+  files=result.files||[];
+  renderFiles();
+
+ }catch(error){
+  list.innerHTML='<div class="empty">دریافت فایل‌ها ناموفق بود.</div>';
+  status.textContent=error.message;
+ }
 }
 
-allRecords = data || [];
-renderRecords();
+function renderFiles(){
+ const list=document.getElementById("fileList");
+ const query=document.getElementById("search").value.toLowerCase();
+
+ const filtered=files.filter(f=>
+  f.name.toLowerCase().includes(query)
+ );
+
+ if(filtered.length===0){
+  list.innerHTML='<div class="empty">فایلی پیدا نشد.</div>';
+  return;
+ }
+
+ list.innerHTML="";
+
+ filtered.forEach(file=>{
+  const item=document.createElement("div");
+  item.className="file";
+
+  const name=document.createElement("div");
+  name.className="file-name";
+  name.textContent="📄 "+file.name;
+
+  const actions=document.createElement("div");
+  actions.className="file-actions";
+
+  const download=document.createElement("button");
+  download.textContent="دانلود";
+  download.onclick=()=>downloadFile(file.id);
+
+  const remove=document.createElement("button");
+  remove.textContent="حذف";
+  remove.className="danger";
+  remove.onclick=()=>deleteFile(file.id,file.name);
+
+  actions.append(download,remove);
+  item.append(name,actions);
+  list.appendChild(item);
+ });
 }
 
-function renderRecords(){
-const query = document.getElementById("search").value.trim().toLowerCase();
+async function uploadFile(){
+ const input=document.getElementById("fileInput");
+ const status=document.getElementById("uploadStatus");
+ const button=document.getElementById("uploadBtn");
+ const file=input.files[0];
 
-const filtered = allRecords.filter(record =>
-(record.title || "").toLowerCase().includes(query)
-);
+ if(!file){
+  status.textContent="ابتدا یک فایل انتخاب کن.";
+  return;
+ }
 
-const container = document.getElementById("records");
-container.innerHTML = "";
+ const extension=file.name.split(".").pop().toLowerCase();
 
-if(filtered.length === 0){
-container.innerHTML = '<div class="card">هیچ اطلاعاتی پیدا نشد.</div>';
-return;
+ if(!["pdf","txt"].includes(extension)){
+  status.textContent="فقط PDF و TXT مجاز هستند.";
+  return;
+ }
+
+ if(file.size>8*1024*1024){
+  status.textContent="حجم فایل نباید بیشتر از ۸ مگابایت باشد.";
+  return;
+ }
+
+ button.disabled=true;
+ status.textContent="در حال آپلود...";
+
+ try{
+  const base64=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(reader.result.split(",")[1]);
+   reader.onerror=()=>reject(new Error("خطا در خواندن فایل"));
+   reader.readAsDataURL(file);
+  });
+
+  const result=await api({
+   action:"upload",
+   name:file.name,
+   mimeType:file.type || (
+    extension==="pdf"?"application/pdf":"text/plain"
+   ),
+   content:base64
+  });
+
+  if(!result.success) throw new Error(result.error||"آپلود ناموفق بود");
+
+  status.textContent="فایل با موفقیت آپلود شد!";
+  input.value="";
+  await loadFiles();
+
+ }catch(error){
+  status.textContent="خطا: "+error.message;
+ }finally{
+  button.disabled=false;
+ }
 }
 
-filtered.forEach((record,index)=>{
-const div = document.createElement("div");
-div.className = "record";
+async function deleteFile(id,name){
+ if(!confirm("فایل "+name+" حذف شود؟")) return;
 
-const title = document.createElement("h3");
-title.textContent = record.title;
+ const status=document.getElementById("listStatus");
+ status.textContent="در حال حذف...";
 
-const number = document.createElement("small");
-number.className = "number";
-number.textContent = "#" + (index+1);
+ try{
+  const result=await api({
+   action:"delete",
+   id:id
+  });
 
-const content = document.createElement("p");
-content.style.whiteSpace = "pre-wrap";
-content.textContent = record.content;
+  if(!result.success) throw new Error(result.error||"حذف ناموفق بود");
 
-const date = document.createElement("small");
-date.textContent = new Date(record.created_at).toLocaleString("fa-IR");
+  status.textContent="فایل حذف شد.";
+  await loadFiles();
 
-const actions = document.createElement("div");
-actions.className = "actions";
-
-const edit = document.createElement("button");
-edit.className = "secondary";
-edit.textContent = "ویرایش";
-edit.onclick = ()=>editRecord(record);
-
-const remove = document.createElement("button");
-remove.className = "danger";
-remove.textContent = "حذف";
-remove.onclick = ()=>deleteRecord(record.id);
-
-actions.append(edit,remove);
-div.append(number,title,content,date,actions);
-container.appendChild(div);
-});
+ }catch(error){
+  status.textContent="خطا: "+error.message;
+ }
 }
 
-function showEditor(){
-editingId = null;
-document.getElementById("editorTitle").textContent = "ساخت اطلاعات جدید";
-document.getElementById("recordTitle").value = "";
-document.getElementById("recordContent").value = "";
-document.getElementById("editor").classList.remove("hidden");
+function downloadFile(id){
+ const url="https://drive.google.com/uc?export=download&id="+encodeURIComponent(id);
+ window.open(url,"_blank");
 }
 
-function hideEditor(){
-document.getElementById("editor").classList.add("hidden");
-}
-
-function editRecord(record){
-editingId = record.id;
-document.getElementById("editorTitle").textContent = "ویرایش اطلاعات";
-document.getElementById("recordTitle").value = record.title;
-document.getElementById("recordContent").value = record.content;
-document.getElementById("editor").classList.remove("hidden");
-window.scrollTo({top:0,behavior:"smooth"});
-}
-
-async function saveRecord(){
-const title = document.getElementById("recordTitle").value.trim();
-const content = document.getElementById("recordContent").value.trim();
-
-if(!title || !content){
-alert("عنوان و متن را وارد کن.");
-return;
-}
-
-let result;
-
-if(editingId){
-result = await db
-.from("records")
-.update({title,content})
-.eq("id",editingId);
-}else{
-result = await db
-.from("records")
-.insert([{title,content}]);
-}
-
-if(result.error){
-alert("خطا: "+result.error.message);
-return;
-}
-
-hideEditor();
-await loadRecords();
-}
-
-async function deleteRecord(id){
-if(!confirm("آیا از حذف این اطلاعات مطمئنی؟")) return;
-
-const {error} = await db
-.from("records")
-.delete()
-.eq("id",id);
-
-if(error){
-alert("خطا در حذف: "+error.message);
-return;
-}
-
-await loadRecords();
-}
+loadFiles();
 </script>
-
 </body>
 </html>
