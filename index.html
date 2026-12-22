@@ -4,84 +4,56 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SDR | FILE ARCHIVE</title>
+<title>SDR | SECURE ARCHIVE</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- background:#090810;
- color:#eee;
- font-family:Tahoma,Arial,sans-serif;
- min-height:100vh;
+ margin:0;background:#090810;color:#eee;
+ font-family:Tahoma,Arial,sans-serif;min-height:100vh
 }
 header{
- padding:28px 18px;
- text-align:center;
+ padding:28px 18px;text-align:center;
  background:linear-gradient(135deg,#170d29,#090810);
- border-bottom:1px solid #392052;
+ border-bottom:1px solid #392052
 }
 .logo{
- font-size:35px;
- font-weight:bold;
- letter-spacing:5px;
- color:#bd83ff;
- text-shadow:0 0 20px #8135c9;
+ font-size:35px;font-weight:bold;letter-spacing:5px;
+ color:#bd83ff;text-shadow:0 0 20px #8135c9
 }
 .subtitle{color:#82798e;font-size:12px;margin-top:9px}
 .container{max-width:850px;margin:25px auto;padding:0 15px}
 .panel{
- background:#12101b;
- border:1px solid #292039;
- border-radius:13px;
- padding:20px;
- margin-bottom:18px;
+ background:#12101b;border:1px solid #292039;
+ border-radius:13px;padding:20px;margin-bottom:18px
 }
 h2{font-size:16px;color:#c69aff;margin-top:0}
-input[type=file],input[type=text]{
- width:100%;
- padding:13px;
- background:#0b0a12;
- border:1px solid #38264d;
- border-radius:8px;
- color:white;
- margin:10px 0;
+input{
+ width:100%;padding:13px;background:#0b0a12;
+ border:1px solid #38264d;border-radius:8px;
+ color:white;margin:10px 0;font-size:14px
 }
 button{
- background:#7136a5;
- color:white;
- border:0;
- padding:12px 19px;
- border-radius:8px;
- cursor:pointer;
- font-weight:bold;
+ background:#7136a5;color:white;border:0;
+ padding:12px 19px;border-radius:8px;
+ cursor:pointer;font-weight:bold
 }
 button:hover{background:#914bd0}
 button:disabled{opacity:.5;cursor:wait}
 .secondary{background:#292237}
 .danger{background:#792b43}
 .file{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:12px;
- padding:14px;
- margin-top:10px;
- background:#0c0b13;
- border:1px solid #282039;
- border-radius:9px;
- flex-wrap:wrap;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;padding:14px;
+ margin-top:10px;background:#0c0b13;
+ border:1px solid #282039;border-radius:9px;flex-wrap:wrap
 }
 .file-name{font-size:13px;overflow-wrap:anywhere}
 .file-actions{display:flex;gap:7px}
 .file-actions button{padding:8px 11px;font-size:11px}
-.status{
- color:#b991e6;
- font-size:12px;
- margin-top:13px;
- min-height:18px;
-}
+.status{color:#b991e6;font-size:12px;margin-top:13px;min-height:18px}
 .empty{text-align:center;color:#716b7b;padding:25px}
-.search{margin-bottom:10px}
+.hidden{display:none!important}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
 footer{text-align:center;color:#625b6c;font-size:11px;padding:25px}
 </style>
 </head>
@@ -89,12 +61,27 @@ footer{text-align:center;color:#625b6c;font-size:11px;padding:25px}
 
 <header>
  <div class="logo">SDR</div>
- <div class="subtitle">SECURE DIGITAL RECORDS · FILE ARCHIVE</div>
+ <div class="subtitle">SECURE DIGITAL RECORDS · PRIVATE ARCHIVE</div>
 </header>
 
 <div class="container">
 
+<section class="panel" id="loginPanel">
+ <h2>🔐 SECURE ACCESS</h2>
+ <p style="color:#999;font-size:13px">برای ورود به آرشیو، کد دسترسی را وارد کنید.</p>
+ <input id="accessCode" type="password"
+ placeholder="Access Code" autocomplete="off">
+ <button id="loginBtn" onclick="login()">ورود به آرشیو</button>
+ <div class="status" id="loginStatus"></div>
+</section>
+
+<div id="archive" class="hidden">
+
  <section class="panel">
+  <div class="topbar">
+   <h2>SDR ARCHIVE</h2>
+   <button class="danger" onclick="logout()">خروج</button>
+  </div>
   <h2>UPLOAD FILE</h2>
   <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain">
   <button id="uploadBtn" onclick="uploadFile()">آپلود فایل</button>
@@ -103,15 +90,14 @@ footer{text-align:center;color:#625b6c;font-size:11px;padding:25px}
 
  <section class="panel">
   <h2>ARCHIVE FILES</h2>
-  <input class="search" type="text" id="search"
-   placeholder="جست‌وجوی فایل..."
-   oninput="renderFiles()">
-
+  <input type="text" id="search"
+   placeholder="جست‌وجوی فایل..." oninput="renderFiles()">
   <button class="secondary" onclick="loadFiles()">بروزرسانی فهرست</button>
-  <div id="fileList"><div class="empty">در حال دریافت فایل‌ها...</div></div>
+  <div id="fileList"><div class="empty">آماده دریافت فایل‌ها</div></div>
   <div class="status" id="listStatus"></div>
  </section>
 
+</div>
 </div>
 
 <footer>SDR ARCHIVE · ARAD-01</footer>
@@ -119,17 +105,63 @@ footer{text-align:center;color:#625b6c;font-size:11px;padding:25px}
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbw3dSHRkuAv5VxWTIk4cz3rEZJAL6-GZKrLZmd8q80PsFDJ0UXv0tnRit8Xt_sx_kxLGQ/exec";
 
+let accessCode = "";
 let files = [];
 
 async function api(data){
  const response = await fetch(API_URL,{
   method:"POST",
-  headers:{
-   "Content-Type":"text/plain;charset=utf-8"
-  },
-  body:JSON.stringify(data)
+  headers:{"Content-Type":"text/plain;charset=utf-8"},
+  body:JSON.stringify({...data,code:accessCode})
  });
  return await response.json();
+}
+
+async function login(){
+ const input=document.getElementById("accessCode");
+ const status=document.getElementById("loginStatus");
+ const button=document.getElementById("loginBtn");
+
+ if(!input.value.trim()){
+  status.textContent="کد دسترسی را وارد کن.";
+  return;
+ }
+
+ accessCode=input.value.trim();
+ button.disabled=true;
+ status.textContent="در حال بررسی کد...";
+
+ try{
+  const result=await api({action:"list"});
+
+  if(!result.success){
+   throw new Error(result.error||"کد دسترسی نامعتبر است.");
+  }
+
+  files=result.files||[];
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("archive").classList.remove("hidden");
+  input.value="";
+  document.getElementById("listStatus").textContent="ورود موفقیت‌آمیز بود.";
+  renderFiles();
+
+ }catch(error){
+  accessCode="";
+  status.textContent="ورود ناموفق: "+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+function logout(){
+ accessCode="";
+ files=[];
+ document.getElementById("archive").classList.add("hidden");
+ document.getElementById("loginPanel").classList.remove("hidden");
+ document.getElementById("accessCode").value="";
+ document.getElementById("loginStatus").textContent="با موفقیت خارج شدی.";
+ document.getElementById("fileList").innerHTML="";
+ document.getElementById("search").value="";
 }
 
 async function loadFiles(){
@@ -141,12 +173,9 @@ async function loadFiles(){
 
  try{
   const result=await api({action:"list"});
-
   if(!result.success) throw new Error(result.error||"خطا در دریافت فایل‌ها");
-
   files=result.files||[];
   renderFiles();
-
  }catch(error){
   list.innerHTML='<div class="empty">دریافت فایل‌ها ناموفق بود.</div>';
   status.textContent=error.message;
@@ -174,7 +203,8 @@ function renderFiles(){
 
   const name=document.createElement("div");
   name.className="file-name";
-  name.textContent="📄 "+file.name;
+  const size=(Number(file.size||0)/1024).toFixed(1);
+  name.textContent="📄 "+file.name+" · "+size+" KB";
 
   const actions=document.createElement("div");
   actions.className="file-actions";
@@ -231,9 +261,7 @@ async function uploadFile(){
   const result=await api({
    action:"upload",
    name:file.name,
-   mimeType:file.type || (
-    extension==="pdf"?"application/pdf":"text/plain"
-   ),
+   mimeType:file.type||(extension==="pdf"?"application/pdf":"text/plain"),
    content:base64
   });
 
@@ -250,6 +278,38 @@ async function uploadFile(){
  }
 }
 
+async function downloadFile(id){
+ const status=document.getElementById("listStatus");
+ status.textContent="در حال آماده‌سازی دانلود...";
+
+ try{
+  const result=await api({action:"download",id:id});
+  if(!result.success) throw new Error(result.error||"دانلود ناموفق بود");
+
+  const binary=atob(result.content);
+  const bytes=new Uint8Array(binary.length);
+
+  for(let i=0;i<binary.length;i++){
+   bytes[i]=binary.charCodeAt(i);
+  }
+
+  const blob=new Blob([bytes],{type:result.mimeType||"application/octet-stream"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=result.name||"download";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+
+  status.textContent="دانلود آغاز شد.";
+
+ }catch(error){
+  status.textContent="خطا: "+error.message;
+ }
+}
+
 async function deleteFile(id,name){
  if(!confirm("فایل "+name+" حذف شود؟")) return;
 
@@ -257,11 +317,7 @@ async function deleteFile(id,name){
  status.textContent="در حال حذف...";
 
  try{
-  const result=await api({
-   action:"delete",
-   id:id
-  });
-
+  const result=await api({action:"delete",id:id});
   if(!result.success) throw new Error(result.error||"حذف ناموفق بود");
 
   status.textContent="فایل حذف شد.";
@@ -271,13 +327,6 @@ async function deleteFile(id,name){
   status.textContent="خطا: "+error.message;
  }
 }
-
-function downloadFile(id){
- const url="https://drive.google.com/uc?export=download&id="+encodeURIComponent(id);
- window.open(url,"_blank");
-}
-
-loadFiles();
 </script>
 </body>
 </html>
